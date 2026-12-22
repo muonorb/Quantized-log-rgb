@@ -1,0 +1,116 @@
+device: mps
+[srgb] epoch 1/30  loss 2.083  train 0.248  val 0.244  (23s)
+[srgb] epoch 2/30  loss 1.747  train 0.401  val 0.308  (17s)
+[srgb] epoch 3/30  loss 1.534  train 0.481  val 0.469  (17s)
+[srgb] epoch 4/30  loss 1.369  train 0.547  val 0.586  (19s)
+[srgb] epoch 5/30  loss 1.236  train 0.598  val 0.381  (19s)
+[srgb] epoch 6/30  loss 1.136  train 0.624  val 0.620  (18s)
+[srgb] epoch 7/30  loss 1.071  train 0.639  val 0.528  (21s)
+[srgb] epoch 8/30  loss 1.016  train 0.667  val 0.674  (19s)
+[srgb] epoch 9/30  loss 0.970  train 0.686  val 0.401  (18s)
+[srgb] epoch 10/30  loss 0.931  train 0.693  val 0.661  (18s)
+[srgb] epoch 11/30  loss 0.876  train 0.716  val 0.638  (19s)
+[srgb] epoch 12/30  loss 0.845  train 0.725  val 0.599  (17s)
+[srgb] epoch 13/30  loss 0.820  train 0.735  val 0.723  (17s)
+[srgb] epoch 14/30  loss 0.800  train 0.740  val 0.712  (18s)
+[srgb] epoch 15/30  loss 0.775  train 0.749  val 0.601  (18s)
+[srgb] epoch 16/30  loss 0.737  train 0.762  val 0.698  (17s)
+[srgb] epoch 17/30  loss 0.729  train 0.763  val 0.711  (17s)
+[srgb] epoch 18/30  loss 0.708  train 0.767  val 0.668  (17s)
+[srgb] epoch 19/30  loss 0.689  train 0.772  val 0.547  (17s)
+[srgb] epoch 20/30  loss 0.679  train 0.778  val 0.694  (17s)
+[srgb] epoch 21/30  loss 0.649  train 0.793  val 0.714  (17s)
+[srgb] epoch 22/30  loss 0.629  train 0.799  val 0.713  (17s)
+[srgb] epoch 23/30  loss 0.624  train 0.798  val 0.694  (17s)
+[srgb] epoch 24/30  loss 0.602  train 0.808  val 0.717  (17s)
+[srgb] epoch 25/30  loss 0.590  train 0.811  val 0.741  (16s)
+[srgb] epoch 26/30  loss 0.574  train 0.811  val 0.714  (16s)
+[srgb] epoch 27/30  loss 0.567  train 0.817  val 0.744  (17s)
+[srgb] epoch 28/30  loss 0.557  train 0.817  val 0.744  (17s)
+[srgb] epoch 29/30  loss 0.538  train 0.825  val 0.748  (17s)
+[srgb] epoch 30/30  loss 0.532  train 0.828  val 0.741  (17s)
+best val acc 0.748
+device: mps
+[linear] epoch 1/30  loss 1.839  train 0.360  val 0.451  (17s)
+[linear] epoch 2/30  loss 1.356  train 0.556  val 0.527  (16s)
+[linear] epoch 3/30  loss 1.143  train 0.623  val 0.603  (19s)
+[linear] epoch 4/30  loss 1.039  train 0.661  val 0.508  (19s)
+[linear] epoch 5/30  loss 0.941  train 0.690  val 0.671  (19s)
+[linear] epoch 6/30  loss 0.824  train 0.734  val 0.576  (19s)
+[linear] epoch 7/30  loss 0.793  train 0.737  val 0.618  (19s)
+[linear] epoch 8/30  loss 0.735  train 0.761  val 0.685  (19s)
+[linear] epoch 9/30  loss 0.731  train 0.765  val 0.700  (19s)
+[linear] epoch 10/30  loss 0.707  train 0.772  val 0.718  (19s)
+[linear] epoch 11/30  loss 0.622  train 0.799  val 0.697  (19s)
+[linear] epoch 12/30  loss 0.616  train 0.803  val 0.723  (19s)
+[linear] epoch 13/30  loss 0.597  train 0.807  val 0.703  (19s)
+[linear] epoch 14/30  loss 0.584  train 0.812  val 0.693  (20s)
+[linear] epoch 15/30  loss 0.569  train 0.817  val 0.698  (19s)
+[linear] epoch 16/30  loss 0.523  train 0.833  val 0.747  (20s)
+[linear] epoch 17/30  loss 0.506  train 0.840  val 0.713  (20s)
+[linear] epoch 18/30  loss 0.499  train 0.838  val 0.754  (20s)
+[linear] epoch 19/30  loss 0.491  train 0.851  val 0.628  (296s)
+[linear] epoch 20/30  loss 0.488  train 0.848  val 0.744  (18s)
+[linear] epoch 21/30  loss 0.427  train 0.868  val 0.714  (17s)
+[linear] epoch 22/30  loss 0.407  train 0.873  val 0.716  (17s)
+[linear] epoch 23/30  loss 0.434  train 0.863  val 0.761  (17s)
+[linear] epoch 24/30  loss 0.410  train 0.872  val 0.770  (17s)
+[linear] epoch 25/30  loss 0.406  train 0.875  val 0.794  (17s)
+[linear] epoch 26/30  loss 0.329  train 0.907  val 0.776  (17s)
+[linear] epoch 27/30  loss 0.315  train 0.907  val 0.776  (17s)
+[linear] epoch 28/30  loss 0.322  train 0.903  val 0.759  (16s)
+[linear] epoch 29/30  loss 0.312  train 0.908  val 0.795  (16s)
+[linear] epoch 30/30  loss 0.324  train 0.900  val 0.774  (17s)
+best val acc 0.795
+device: mps
+[log] epoch 1/30  loss 1.756  train 0.405  val 0.218  (19s)
+[log] epoch 2/30  loss 1.314  train 0.574  val 0.352  (17s)
+[log] epoch 3/30  loss 1.103  train 0.634  val 0.318  (17s)
+[log] epoch 4/30  loss 1.008  train 0.676  val 0.306  (17s)
+[log] epoch 5/30  loss 0.893  train 0.709  val 0.281  (18s)
+[log] epoch 6/30  loss 0.857  train 0.726  val 0.490  (20s)
+[log] epoch 7/30  loss 0.825  train 0.737  val 0.458  (18s)
+[log] epoch 8/30  loss 0.761  train 0.755  val 0.219  (18s)
+[log] epoch 9/30  loss 0.755  train 0.757  val 0.683  (18s)
+[log] epoch 10/30  loss 0.728  train 0.770  val 0.485  (18s)
+[log] epoch 11/30  loss 0.695  train 0.773  val 0.399  (18s)
+[log] epoch 12/30  loss 0.683  train 0.777  val 0.489  (18s)
+[log] epoch 13/30  loss 0.647  train 0.793  val 0.490  (19s)
+[log] epoch 14/30  loss 0.639  train 0.794  val 0.562  (18s)
+[log] epoch 15/30  loss 0.596  train 0.814  val 0.655  (18s)
+[log] epoch 16/30  loss 0.583  train 0.818  val 0.703  (18s)
+[log] epoch 17/30  loss 0.562  train 0.823  val 0.411  (18s)
+[log] epoch 18/30  loss 0.540  train 0.833  val 0.631  (18s)
+[log] epoch 19/30  loss 0.516  train 0.841  val 0.601  (18s)
+[log] epoch 20/30  loss 0.480  train 0.848  val 0.616  (18s)
+[log] epoch 21/30  loss 0.460  train 0.859  val 0.735  (19s)
+[log] epoch 22/30  loss 0.413  train 0.873  val 0.717  (19s)
+[log] epoch 23/30  loss 0.390  train 0.885  val 0.796  (19s)
+[log] epoch 24/30  loss 0.345  train 0.895  val 0.638  (18s)
+[log] epoch 25/30  loss 0.309  train 0.911  val 0.722  (18s)
+[log] epoch 26/30  loss 0.275  train 0.923  val 0.733  (18s)
+[log] epoch 27/30  loss 0.217  train 0.943  val 0.813  (18s)
+[log] epoch 28/30  loss 0.186  train 0.952  val 0.845  (19s)
+[log] epoch 29/30  loss 0.146  train 0.967  val 0.863  (19s)
+[log] epoch 30/30  loss 0.117  train 0.975  val 0.854  (18s)
+best val acc 0.863
+[srgb] quantized with 500 calibration images
+[linear] quantized with 500 calibration images
+[log] quantized with 500 calibration images
+srgb_fp32    acc 0.769  size 44.9 MB  5.2 ms
+[W1217 12:32:24.144768000 Quantizer.cpp:116] Warning: torch.quantize_per_tensor, torch.quantize_per_channel and other quantized tensor creation functions that produce tensors with dtype torch.quint8, torch.qint8, and torch.qint32 are deprecated and will be removed in a future PyTorch release. Please see https://github.com/pytorch/pytorch/issues/184982 for more information. (function operator())
+srgb_int8    acc 0.768  size 11.3 MB  3.0 ms
+linear_fp32  acc 0.809  size 44.9 MB  5.1 ms
+linear_int8  acc 0.807  size 11.3 MB  3.0 ms
+log_fp32     acc 0.864  size 44.9 MB  5.5 ms
+log_int8     acc 0.863  size 11.3 MB  3.3 ms
+saved results/metrics.json
+| Model | Original | Dark x0.25 | Bright x4 | Warm +0.5 | Cool -0.5 | Size (MB) | Latency (ms) |
+|---|---|---|---|---|---|---|---|
+| sRGB FP32 | 76.9 | 59.9 | 53.5 | 65.1 | 63.3 | 44.9 | 5.2 |
+| sRGB INT8 | 76.8 | 60.1 | 54.7 | 64.6 | 63.3 | 11.3 | 3.0 |
+| Linear FP32 | 80.9 | 64.8 | 63.5 | 72.5 | 74.3 | 44.9 | 5.1 |
+| Linear INT8 | 80.7 | 64.4 | 63.5 | 72.5 | 74.2 | 11.3 | 3.0 |
+| Log FP32 | 86.4 | 78.5 | 74.6 | 82.5 | 80.9 | 44.9 | 5.5 |
+| Log INT8 | 86.3 | 78.2 | 74.3 | 82.6 | 80.5 | 11.3 | 3.3 |
+saved plots to results/ (4 flip examples)

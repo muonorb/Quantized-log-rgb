@@ -1,0 +1,228 @@
+\documentclass[conference]{IEEEtran}
+\usepackage{cite}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+
+\begin{document}
+
+\title{Does the Log RGB Advantage Survive Quantization?\\ Log RGB Inputs for 8-bit Edge Classifiers}
+
+\author{\IEEEauthorblockN{Akashdeep Gangatkar Madhusudhan}
+\IEEEauthorblockA{Khoury College of Computer Sciences, Northeastern University, Seattle, WA\\
+gangatkarmadhusudh.a@northeastern.edu}}
+
+\maketitle
+
+\begin{abstract}
+In log space, multiplicative changes in illumination become additive shifts. Earlier studies found that classifiers using log RGB inputs can be more accurate and more tolerant of lighting changes than those using sRGB inputs. Those findings, however, were established with full-precision networks, while edge platforms quantize weights and activations to 8-bit integers. This paper tests whether these benefits remain after post-training INT8 quantization of the whole network. We train three ResNet18 models from scratch on sRGB, pseudo-linear, and pseudo-log versions of Imagenette, using input-specific optimizer settings adopted from prior work, and then quantize each model to INT8. On the 3,925-image test set, the log-input model obtains 91.5\% top-1 accuracy before and after quantization, compared with 89.8\% for linear input and 82.2--82.3\% for sRGB. For each model, quantization changes the number of correct predictions by no more than two. Under lighting transformations applied in linear space, the INT8 log model achieves 87.5\% accuracy at one-quarter brightness, compared with 65.9\% for sRGB, with 93.9\% mean prediction consistency across the eight lighting changes. Quantization reduces model size from 44.9\,MB to 11.3\,MB. These results indicate that the accuracy and illumination robustness of log RGB inputs are retained after whole-network 8-bit quantization.
+\end{abstract}
+
+\section{Introduction}
+
+Changes in lighting can alter an image substantially even when the objects and scene remain the same. Shadows, lower overall illumination, and shifts in the color of a light source all change pixel values. A classifier trained on ordinary sRGB images must therefore distinguish changes caused by lighting from changes that indicate a different object or material. Fig.~\ref{fig:problem} illustrates one example using a pre-trained Mask R-CNN \cite{he2017maskrcnn}. The model identifies the apple with 99.8\% confidence, but also labels its cast shadow as another apple, with 21\% confidence.
+
+Log RGB offers a different way to represent the input. In a simple reflection model, an observed pixel is the product of surface reflectance and illumination. Applying a logarithm converts this product into a sum. As a result, changes in overall intensity and color balance can appear as additive offsets rather than multiplicative changes. Convolutional filters may be less sensitive to these offsets than to changes in the original pixel values. Maxwell \emph{et al.} reported that classifiers trained with log RGB inputs achieved higher accuracy on unmodified images and were less affected by changes in intensity and color balance \cite{maxwell2023logrgb,maxwell2024lenses}.
+
+The reported results used networks operating in 32-bit floating point (FP32). In contrast, phones, drones, and vehicles often use quantized models, where network weights and intermediate activations are represented using 8-bit integers. This can reduce memory use by approximately a factor of four and support faster integer computation \cite{jacob2018quantization}. It is important to distinguish two operations that are sometimes both described as 8-bit quantization. \emph{Input quantization} limits the precision of the image supplied to a model, for example to 8 bits per channel. Logarithmic Lenses \cite{maxwell2024lenses} also evaluated full-precision networks on pseudo-log data derived from 8-bit sRGB images. \emph{Model quantization}, which is the subject of this paper, converts the network's weights and the activations passed between layers to 8-bit integers. It remains an open experimental question whether the benefits of log RGB inputs are retained after this second type of quantization.
+
+This study investigates whether a classifier trained on log RGB maintains its accuracy and robustness to lighting changes after whole-network INT8 post-training quantization, and compares its behavior with equivalent models trained on sRGB and linear RGB. The contributions are:
+\begin{itemize}
+\item a controlled comparison of sRGB, linear, and log inputs using one architecture, evaluated both before and after static INT8 quantization of the full network;
+\item an evaluation of classification accuracy, prediction consistency, model size, and inference latency across a set of intensity and color-balance changes;
+\item experimental evidence that the accuracy and lighting-robustness advantages of log RGB remain after quantization, with the same qualitative pattern observed at two image resolutions and training durations.
+\end{itemize}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.49\columnwidth]{figures/apple.jpg}\hfill
+\includegraphics[width=0.49\columnwidth]{figures/apple_maskrcnn.jpg}
+\caption{Left: an apple under a pronounced cast shadow. Right: a COCO-pretrained Mask R-CNN \cite{he2017maskrcnn} outlines the apple (teal, 99.8\% confidence) and also detects the shadow as a second apple (magenta, 21\% confidence).}
+\label{fig:problem}
+\end{figure}
+
+\section{Related Work}
+
+\textbf{Log RGB for image classification.} Maxwell \emph{et al.} \cite{maxwell2023logrgb} used a five-layer network on a binary classification task to show that log RGB inputs can provide tolerance to intensity and color-balance changes that are absent from the training data. Their sRGB models, by comparison, showed substantial performance degradation under those changes. Logarithmic Lenses \cite{maxwell2024lenses} extended the investigation to ResNet18 and DenseNet121, trained from scratch on RAW10, a dataset containing 10,000 RAW images across 10 classes. In that study, log RGB produced the highest accuracy on the unmodified test set and the strongest margins under random intensity and color-balance transformations. For ResNet18, accuracy with both changes applied was 83.9\% for log input and 67.3\% for sRGB. The authors also proposed \emph{pseudo-log} inputs, obtained by reversing the sRGB transfer function on 8-bit JPEG images and then taking the logarithm. Their pseudo-log results were within approximately one percentage point of results using true log RGB. The present experiments use this pseudo-log approach and the input-dependent training settings reported in that work, while adding whole-network quantization to the evaluation.
+
+\textbf{Physical motivation.} The bi-illuminant dichromatic reflection (BIDR) model \cite{maxwell2008bidr} describes illumination as a combination of direct and ambient components. It provides a physical explanation for why reflectance and illumination become additive terms in log space.
+
+\textbf{Quantized networks.} Jacob \emph{et al.} \cite{jacob2018quantization} introduced integer-only inference, which is the basis of post-training INT8 quantization of convolutional networks. The log RGB studies above used only full-precision networks, so the combination examined here---log RGB inputs with a quantized network---has not been evaluated.
+
+\section{Background}
+
+According to the BIDR model \cite{maxwell2008bidr,maxwell2024lenses}, the body-reflected component of light from a surface with reflectance $R_B$, under ambient illumination $L_A$ and direct illumination $L_D$, can be written as
+\begin{equation}
+I = R_B\,(L_A + \gamma L_D),
+\label{eq:bidr}
+\end{equation}
+where $\gamma \in [0,1]$ represents the fraction of direct illumination reaching the surface, accounting for shading and cast shadows. Taking the logarithm gives
+\begin{equation}
+\log I = \log R_B + \log(L_A + \gamma L_D).
+\label{eq:logbidr}
+\end{equation}
+For materials exposed to the same pair of light sources, the illumination term is shared. A change in $\gamma$ therefore shifts their log values by a common offset, although the offset can differ between color channels and depends on the ratio of ambient to direct illumination. Global intensity scaling by a factor $k$ and per-channel color-balance scaling by gains $(g_R,g_G,g_B)$ are special cases: they add $\log k$ or $\log g_c$ to the corresponding log values at every pixel. For example, reducing illumination by half subtracts $\log 2 = 0.69$ from every channel value. Fig.~\ref{fig:slope} gives a simple illustration using a red surface with reflectance 0.60 and a green surface with reflectance 0.20. In log space, both values decrease by the same amount, leaving their difference, $\ln 3 = 1.10$, unchanged. In linear and sRGB representations, the corresponding changes are not equal.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/slope.png}
+\caption{A red surface (reflectance 0.60) and a green surface (reflectance 0.20) under full and half illumination. In log space, both values decrease by the same amount ($\log 2$), preserving their difference, which is the logarithm of the reflectance ratio. Log values are computed using the 8-bit procedure described in Sec.~\ref{sec:inputs}.}
+\label{fig:slope}
+\end{figure}
+
+\section{Methods}
+
+The experimental pipeline is outlined in Fig.~\ref{fig:pipeline}.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/pipeline.pdf}
+\caption{Overview of the experimental pipeline. JPEG images are converted to pseudo-linear RGB and stored once. The sRGB, linear, and log representations are generated from this stored data as needed. A separate ResNet18 is trained for each input representation, converted to INT8 after training, and evaluated under nine lighting conditions.}
+\label{fig:pipeline}
+\end{figure*}
+
+\subsection{Data}
+
+The complete RAW10 dataset used in \cite{maxwell2024lenses} was not available within the experiment's timeframe. We therefore use Imagenette \cite{howard2019imagenette}, a 10-class subset of ImageNet, in its 320-pixel version. Its classes are tench, English springer, cassette player, chain saw, church, French horn, garbage truck, gas pump, golf ball, and parachute. The official training partition contains 9,469 images. We split it within each class into 8,522 training images and 947 development images, using a fixed seed and allocating 10\% to development. The official validation partition, containing 3,925 images, serves as the test set.
+
+Each 8-bit JPEG was decoded and converted to \emph{pseudo-linear} RGB by applying the inverse sRGB transfer function. For a channel value $c$, the conversion is $c_{\text{lin}}=c/12.92$ when $c \leq 0.04045$, and $((c+0.055)/1.055)^{2.4}$ otherwise. As in \cite{maxwell2024lenses}, geometric preprocessing was carried out in linear space. The shorter image dimension was resized to 256 pixels using area interpolation, followed by a center crop to $256\times256$. The processed image was then stored as a 16-bit integer image.
+
+\subsection{Input spaces}
+\label{sec:inputs}
+
+Let $x \in [0,1]$ denote a linear channel value, and define its 8-bit integer representation as $v = \lfloor 65535\,x/256 \rfloor \in \{0,\dots,255\}$. We construct the three model inputs as follows:
+\begin{itemize}
+\item \textbf{sRGB}: apply the standard sRGB transfer function to $x$, round the result to 8 bits, and divide by 255;
+\item \textbf{linear}: use the integer value $v$ divided by 255;
+\item \textbf{log}: calculate $\ln(\mathrm{clip}(v,1,255))$, giving a range of $[0,5.54]$.
+\end{itemize}
+The log conversion---integer scaling to the range $[0,255]$, clipping to $[1,255]$, and taking the natural logarithm---follows the procedure provided by the dataset's author (personal communication). We do not subtract a mean or apply additional normalization. Logarithmic Lenses found that centering or normalizing log inputs reduced training performance \cite{maxwell2024lenses}. Since the source images are JPEGs that have been converted to pseudo-linear RGB, this representation is the pseudo-log variant from \cite{maxwell2024lenses}, rather than true log RGB computed from RAW sensor data.
+
+\subsection{Network and training}
+
+All experiments use the quantizable ResNet18 implementation in torchvision \cite{he2016resnet}, with a 10-class output layer and 11,181,642 parameters. The networks are initialized randomly and trained from scratch. We do not use ImageNet-pretrained weights because those weights were learned from sRGB images and could favor the sRGB input representation. We also do not add the extra dropout or batch-normalization layers used in \cite{maxwell2024lenses}; retaining the standard layer structure allows the network layers to use standard fused integer kernels.
+
+The training objective is cross-entropy. Models are trained for 100 epochs with a batch size of 32, random $224\times224$ crops, and horizontal flips. Cropping and flipping are performed in linear space before conversion to the relevant input representation. For each input type, we use the ResNet18 optimizer configuration reported in \cite{maxwell2024lenses} (Table~\ref{tab:opt}). The settings differ by input space because that work found that log data trained poorly with the optimizer settings used for sRGB. We retain the checkpoint with the highest development-set accuracy. Training was performed on one NVIDIA H200 GPU per model, with an epoch taking 3.6--4.0\,s and total training time of approximately six minutes per model.
+
+\begin{table}[t]
+\centering
+\caption{Optimizer configurations for each input representation, adopted from \cite{maxwell2024lenses}, together with the best development accuracy.}
+\label{tab:opt}
+\setlength{\tabcolsep}{3pt}
+\footnotesize
+\begin{tabular}{lllll}
+\toprule
+Input & Optimizer & LR & Scheduler & Best dev (epoch) \\
+\midrule
+sRGB & SGD, mom.\ 0.9 & 0.0005 & Step (5, 0.8) & 82.6\% (70) \\
+Linear & SGD, mom.\ 0.9 & 0.0045 & Step (5, 0.8) & 89.3\% (93) \\
+Log & Adam, $\epsilon$=0.1 & 0.00736 & Linear decay & 90.6\% (97) \\
+\bottomrule
+\multicolumn{5}{l}{\footnotesize Weight decay 0.01 for all three.}
+\end{tabular}
+\end{table}
+
+\subsection{Model quantization}
+
+Following training, each network is converted to INT8 using PyTorch eager-mode static post-training quantization \cite{jacob2018quantization} and the \texttt{qnnpack} backend, which provides integer operations for ARM processors commonly used in phones. We first fuse the convolution, batch-normalization, and ReLU operations. Observers are then inserted using the default \texttt{qnnpack} configuration: 8-bit affine activations calibrated with histogram observers, and 8-bit symmetric per-tensor weights. Calibration uses 500 training images from the corresponding input space. In the conversion step, the convolutional and linear layers, their weights, and the activations between layers are represented as 8-bit integers. The network input is also quantized to 8 bits by its input quantization stub. Both FP32 and INT8 models are exported using TorchScript.
+
+\subsection{Evaluation}
+
+We evaluate all six models---three input representations, each in FP32 and INT8---on the CPU of an Apple M3 Pro. This ARM-based processor serves as the edge-device evaluation platform. Lighting transformations are applied to the linear test images before conversion to the model's input representation. Each transformation multiplies the channels by gains $(g_R,g_G,g_B)$, clips the result to $[0,1]$ to model sensor saturation, and then converts it to the appropriate input space. This ensures that all models receive corresponding versions of the same transformed scene.
+
+Two transformation sweeps are considered. The brightness sweep uses $k \in \{0.25,0.5,2,4\}$ and applies gains $(k,k,k)$. The color-balance sweep uses $s \in \{\pm0.25,\pm0.5\}$ with gains $(1+s,1,1-s)$; positive values of $s$ shift the image toward red, while negative values shift it toward blue. Unlike the random, per-image transformations in \cite{maxwell2023logrgb,maxwell2024lenses}, these experiments use a fixed set of transformations. We report top-1 \emph{accuracy} and prediction \emph{consistency}. Consistency is the proportion of test images for which the prediction after a lighting transformation matches that model's prediction on the unmodified image. Model size is measured from the TorchScript file. Latency is the average time for 100 single-image forward passes, after 10 warm-up passes.
+
+\section{Experiments and Results}
+
+\subsection{Accuracy before and after quantization}
+
+Table~\ref{tab:main} reports the results on the 3,925 unmodified test images. The log-input network has the highest accuracy: 9.2 percentage points above sRGB and 1.7 points above linear input. Converting the models to INT8 has almost no effect on these results. The number of correct predictions increases by two for sRGB and decreases by one for both linear and log input, corresponding to a change of no more than 0.05 percentage points. A single test image represents approximately 0.025 percentage points, while the standard error for an accuracy close to 90\% on 3,925 examples is approximately 0.5 percentage points. The observed accuracy differences are therefore small relative to this sampling uncertainty. Although the overall number of correct predictions barely changes, quantization changes the predicted class for 108 sRGB images, compared with 14 linear-input images and 17 log-input images. Most of these changes offset one another in the aggregate accuracy.
+
+\begin{table}[t]
+\centering
+\caption{Accuracy on the unmodified test set (3,925 images), model size, and latency on the Apple M3 Pro CPU with batch size 1.}
+\label{tab:main}
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{llrrrr}
+\toprule
+Input & Model & Acc.\ (\%) & Correct & Size (MB) & Latency (ms) \\
+\midrule
+sRGB & FP32 & 82.24 & 3,228 & 44.9 & 9.9 \\
+     & INT8 & 82.29 & 3,230 & 11.3 & 8.6 \\
+Linear & FP32 & 89.78 & 3,524 & 44.9 & 10.2 \\
+     & INT8 & 89.76 & 3,523 & 11.3 & 8.6 \\
+Log  & FP32 & \textbf{91.52} & 3,592 & 44.9 & 11.2 \\
+     & INT8 & \textbf{91.49} & 3,591 & 11.3 & 8.6 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Robustness to lighting changes}
+
+The accuracy curves for the brightness and color-balance sweeps are shown in Fig.~\ref{fig:lighting}; the corresponding INT8 accuracy and consistency values are listed in Table~\ref{tab:light}. The log-input model achieves the highest accuracy for every transformation tested. At one-quarter brightness, INT8 log reaches 87.5\% accuracy, compared with 79.1\% for linear input and 65.9\% for sRGB. At four times the original brightness, the corresponding accuracies are 85.3\%, 78.2\%, and 68.2\%. Under the largest color-balance shifts, INT8 log accuracy remains between 87.8\% and 89.7\%, whereas sRGB accuracy is between 70.6\% and 72.7\%. Across all eight transformed conditions, mean prediction consistency is 93.9\% for log, 88.8\% for linear, and 81.7\% for sRGB.
+
+The FP32 and INT8 curves are nearly coincident for all three input representations. Averaged across the nine conditions, quantization changes accuracy by $-0.08$, $+0.11$, and $-0.01$ percentage points for sRGB, linear, and log, respectively. At one-quarter brightness, 671 test images (17.1\% of the test set) are classified incorrectly by INT8 sRGB but correctly by INT8 log. Four examples are shown in Fig.~\ref{fig:flips}.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/lighting.pdf}
+\caption{Top-1 accuracy for brightness changes (left) and color-balance changes (right), applied in linear space. Solid curves with markers show INT8 results; dashed curves show FP32 results. The curves for the two precision formats nearly overlap for each input representation.}
+\label{fig:lighting}
+\end{figure*}
+
+\begin{table*}[t]
+\centering
+\caption{INT8 accuracy and prediction consistency (\%) under the lighting transformations. Consistency measures the fraction of images for which the transformed-image prediction matches the prediction on the unmodified image from the same model. Mean is calculated over the eight transformations.}
+\label{tab:light}
+\begin{tabular}{llrrrrrrrrr}
+\toprule
+ & & \multicolumn{4}{c}{Brightness $k$} & \multicolumn{4}{c}{Color shift $s$} & \\
+\cmidrule(lr){3-6}\cmidrule(lr){7-10}
+Metric & Input & 0.25 & 0.5 & 2 & 4 & $-0.5$ & $-0.25$ & $+0.25$ & $+0.5$ & Mean \\
+\midrule
+Accuracy & sRGB & 65.9 & 77.7 & 79.2 & 68.2 & 70.6 & 80.0 & 80.6 & 72.7 & 74.4 \\
+ & Linear & 79.1 & 87.3 & 87.6 & 78.2 & 83.3 & 88.5 & 88.4 & 85.2 & 84.7 \\
+ & Log & \textbf{87.5} & \textbf{90.2} & \textbf{90.2} & \textbf{85.3} & \textbf{87.8} & \textbf{90.9} & \textbf{91.2} & \textbf{89.7} & \textbf{89.1} \\
+\midrule
+Consistency & sRGB & 70.2 & 86.0 & 88.2 & 72.8 & 76.5 & 90.0 & 91.0 & 79.1 & 81.7 \\
+ & Linear & 82.1 & 92.1 & 92.1 & 80.7 & 86.6 & 94.2 & 94.6 & 88.1 & 88.8 \\
+ & Log & \textbf{91.4} & \textbf{95.4} & \textbf{95.6} & \textbf{88.6} & \textbf{91.7} & \textbf{96.9} & \textbf{97.6} & \textbf{94.0} & \textbf{93.9} \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/flips.pdf}
+\caption{Examples from the test set at one-quarter brightness, displayed in sRGB. INT8 sRGB predicts the wrong class, while INT8 log predicts the correct class. The true classes are tench, chain saw, church, and parachute.}
+\label{fig:flips}
+\end{figure}
+
+\subsection{Model size and inference latency}
+
+For each input representation, quantization reduces the TorchScript model size from 44.9\,MB to 11.3\,MB, a reduction by a factor of 3.96. This is close to the expected fourfold change when approximately 11.2 million parameters move from 4-byte floating-point values to 1-byte integers. Measured latency decreases from 9.9--11.2\,ms in FP32 to 8.6\,ms in INT8, corresponding to a speed-up of 1.14--1.31$\times$. Input representation does not affect the model size and has only a small effect on FP32 latency. The speed-up on the M3 Pro is limited, in part because its CPU handles FP32 operations efficiently. The smaller-resolution experiment described below measured a 1.7$\times$ speed-up at 128 pixels.
+
+\subsection{Second experiment at lower resolution}
+
+We repeated the experiment using a laptop GPU, $128\times128$ crops taken from 144-pixel images, and a 30-epoch training schedule. The resulting accuracies were lower because all three models were still improving at epoch 30. Nevertheless, the relative ordering and quantization behavior were consistent with the main experiment. INT8 accuracy was 86.3\% for log, 80.7\% for linear, and 76.8\% for sRGB. Quantization changed accuracy by no more than 0.2 percentage points. At one-quarter brightness, the INT8 log model achieved 78.2\%, compared with 60.1\% for INT8 sRGB. Mean INT8 consistency was 88.8\% for log, 81.0\% for linear, and 75.7\% for sRGB.
+
+\subsection{Comparison with prior work}
+
+For FP32 ResNet18 on RAW10, Logarithmic Lenses \cite{maxwell2024lenses} reported unmodified-test accuracy of 90.6\% for log, 88.9\% for linear, and 86.9\% for sRGB. Under random intensity changes, the reported values were 87.2\%, 76.3\%, and 72.8\%, respectively. Our FP32 experiment shows the same ranking. Under the strongest dimming condition tested here, $k=0.25$, accuracy is 87.4\% for log, 79.1\% for linear, and 67.1\% for sRGB. These figures should not be interpreted as a direct numerical comparison: the datasets, pseudo-log versus RAW input, and evaluation protocols are different. The ordering and the qualitative robustness advantage are nevertheless consistent with the earlier findings, and in the present experiment they remain after INT8 quantization.
+
+\section{Discussion and Summary}
+
+The results show that the log RGB advantage is retained after whole-network 8-bit post-training quantization in the tested configuration. The INT8 log model differs from its FP32 counterpart by only one correct prediction on the unmodified test set. It also achieves the highest accuracy under every lighting transformation and has the highest prediction consistency. Across all three input representations, the FP32 and INT8 lighting-response curves are nearly indistinguishable.
+
+There are at least two plausible reasons for the small effect of quantization on log-input performance. First, the log input has a bounded range of $[0,5.54]$. An illumination change is represented as a shift in this space rather than a rescaling, which may help the activation ranges established during calibration remain useful under different lighting conditions. Second, fused ResNet18 networks are known to support 8-bit quantization effectively \cite{jacob2018quantization}. The small accuracy changes observed for all three input types are consistent with that behavior. One further observation is that quantization changes 108 predicted classes for sRGB but only 17 for log, despite the negligible net accuracy change in both cases. This may indicate that more sRGB predictions are close to their decision boundaries, although the present experiment does not directly measure decision-boundary distance.
+
+Several limitations should be considered when interpreting these findings. First, the log images are pseudo-log representations derived from 8-bit JPEGs, not true log RGB images obtained from RAW sensor data. In addition, clipping dark 8-bit values to 1 before taking the logarithm removes distinctions between some very dark pixel values. Second, the optimizer differs between input representations: the log model uses Adam, whereas the sRGB and linear models use SGD, following the configurations in \cite{maxwell2024lenses}. Consequently, the observed accuracy gap may partly reflect optimizer choice. An additional experiment training sRGB with Adam would help isolate this factor. Third, each configuration was trained with one random seed, so the study does not estimate variation across repeated runs. The lower-resolution experiment reproduces the main pattern, but does not replace multi-seed evaluation. Fourth, the lighting tests use global intensity and color-balance changes rather than spatially varying cast shadows. Under the BIDR model, the illumination offset for a shadow can vary across the image. Finally, this work considers only 8-bit post-training quantization, one architecture, and one primary hardware platform. Future experiments should include true RAW10 log data, lower bit widths, quantization-aware training, spatially varying shadows, additional architectures, and object-detection tasks.
+
+Overall, the experiments suggest that log RGB inputs and INT8 model quantization can be used together. In this setup, log inputs provide higher classification accuracy and better tolerance to the tested lighting changes, while quantization reduces model size by almost four times. Applying quantization does not remove the measured benefits of the log representation.
+
+\bibliographystyle{IEEEtran}
+\bibliography{refs}
+
+\end{document}

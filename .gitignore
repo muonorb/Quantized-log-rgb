@@ -1,0 +1,48 @@
+# Python environment / cache
+.venv/
+__pycache__/
+*.pyc
+
+# Imagenette: public, downloaded and prepared by the steps in README (about 5 GB once processed)
+extra_imagenette/imagenette2-320/
+extra_imagenette/imagenette2-320.tgz
+extra_imagenette/data/processed/*
+!extra_imagenette/data/processed/classes.txt
+extra_imagenette/*/data/
+
+# Trained models: only the three INT8 models of the main run are kept (for the live demo).
+# FP32 checkpoints are 45 MB each and are recreated by training.
+extra_imagenette/models/
+extra_imagenette/results/
+extra_imagenette/laptop_128/models/
+extra_imagenette/cluster_224/models/*
+!extra_imagenette/cluster_224/models/*_int8.ts
+
+# Planned RAW10 pipeline outputs (RAW10 was not available; not used for the results)
+/data/
+/models/
+/results/
+run_all.sh
+hpc/train_all.sbatch
+
+# Course submission copies, hand-outs, personal notes and third-party papers
+submission/
+submission.zip
+Final_project_proposal.pdf
+Project_Explained.pdf
+paper_notes.md
+papers/
+
+# Report: Overleaf upload copy and LaTeX build files
+report/overleaf_upload/
+report/overleaf_upload.zip
+report/*.aux
+report/*.log
+report/*.out
+report/*.bbl
+report/*.blg
+report/*.synctex.gz
+
+# OS / editor
+.DS_Store
+.vscode/
