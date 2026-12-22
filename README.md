@@ -270,7 +270,7 @@ in [report/](report/).
 
 ## Author
 
-**Akashdeep Gangatkar Madhusudhan**, Khoury College of Computer Sciences, Northeastern University,
+**Akashdeep Gangatkar Madhusudhan**, Northeastern University,
 Seattle
 
 ## Acknowledgements
